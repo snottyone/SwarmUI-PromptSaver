@@ -1,0 +1,20 @@
+.sps-tool {
+    padding: 0.5rem;
+    max-width: 60rem;
+}
+.sps-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+.sps-label {
+    min-width: 6rem;
+}
+.sps-row > select, .sps-row > input {
+    flex: 1 1 auto;
+}
+.sps-row > input.sps-key {
+    flex: 0 0 14rem;
+    cursor: pointer;
+}
