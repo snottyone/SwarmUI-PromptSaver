@@ -7,11 +7,11 @@ SwarmUI extension: saves the prompt and negative prompt of the image you're look
 - **'+' in the prompt box > Save prompt**, or
 - **the key** set in the Tools tab (F2 to start with). It works anywhere on the Generate page, also while typing in the prompt box.
 
-Nothing shows when it worked (or when the prompt was already in the file). When it can't save - no image shown, empty prompt, file or folder not reachable - Swarm's error box says why.
+Nothing shows when it worked (or when the prompt was already in the file). When it can't save - shown image without prompt info, empty prompt, file or folder not reachable - Swarm's error box says why.
 
 ## Setup: Tools tab > Prompt Saver
 
-- **Save from**: *the shown image's info* (default) - the prompt as you typed it, with its wildcards, random tags etc. (what Swarm's 'Reuse Parameters' puts back), not the interpreted or LLM-enhanced one. Or *the prompt boxes*.
+- **Save from**: *the shown image's info* (default) - the prompt as you typed it, with its wildcards, random tags etc. (what Swarm's 'Reuse Parameters' puts back), not the interpreted or LLM-enhanced one; when no image is shown, the prompt boxes. Or *the prompt boxes* always.
 - **Key**: click the field, press the key or combination (eg `F2`, `Ctrl+Shift+S`). Esc keeps the old one.
 - **File**: the file the prompts go to, as Swarm's server sees it (a network path works if the server can reach it). It is created if missing; its folder must exist.
 

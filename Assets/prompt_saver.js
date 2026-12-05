@@ -37,15 +37,21 @@ class PromptSaverUI {
         return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
     }
 
-    /** The prompt and negative prompt to save, or {error}. From the image: the prompts as typed (with their wildcards etc.), like Swarm's 'Reuse Parameters'. */
+    /** The prompt and negative prompt in the prompt boxes. */
+    fromBoxes() {
+        let prompt = document.getElementById('alt_prompt_textbox');
+        let negative = document.getElementById('alt_negativeprompt_textbox');
+        return { prompt: prompt ? prompt.value : '', negative: negative ? negative.value : '' };
+    }
+
+    /** The prompt and negative prompt to save, or {error}. From the image: the prompts as typed (with their wildcards etc.), like Swarm's 'Reuse Parameters'.
+     * No image shown (page just opened, or the shown image deleted - Swarm's currentImgSrc is null then): the prompt boxes. */
     collect() {
-        if (this.settings.source == 'boxes') {
-            let prompt = document.getElementById('alt_prompt_textbox');
-            let negative = document.getElementById('alt_negativeprompt_textbox');
-            return { prompt: prompt ? prompt.value : '', negative: negative ? negative.value : '' };
+        if (this.settings.source == 'boxes' || typeof currentImgSrc == 'undefined' || !currentImgSrc) {
+            return this.fromBoxes();
         }
         if (typeof currentMetadataVal == 'undefined' || !currentMetadataVal) {
-            return { error: 'Prompt Saver: no image shown - nothing saved.' };
+            return { error: 'Prompt Saver: the shown image has no prompt info - nothing saved.' };
         }
         let data;
         try {
@@ -81,7 +87,7 @@ class PromptSaverUI {
 <div class="sps-tool">
     <div class="sps-row"><span class="sps-label">Save from</span>
         <select id="sps_source" class="auto-dropdown">
-            <option value="image">the shown image's info</option>
+            <option value="image">the shown image's info (no image: the prompt boxes)</option>
             <option value="boxes">the prompt boxes</option>
         </select></div>
     <div class="sps-row"><span class="sps-label">Key</span>
