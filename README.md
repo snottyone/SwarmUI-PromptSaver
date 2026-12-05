@@ -42,7 +42,14 @@ Install: Notepad++ > Language > User Defined Language > Define your language... 
 
 ## Install
 
-SwarmUI > Server > Extensions: install from `https://github.com/snottyone/SwarmPromptSaver`, or clone it into `SwarmUI/src/Extensions/SwarmPromptSaver`, then restart SwarmUI.
+Clone it into SwarmUI's extension folder:
+
+```
+cd SwarmUI/src/Extensions
+git clone https://github.com/snottyone/SwarmPromptSaver
+```
+
+Then restart SwarmUI (it builds the extension on start). Updates come through Server → Extensions → Update like any other extension.
 
 The '+' menu entry is added by wrapping Swarm's menu (Swarm has no extension hook there); if a Swarm update changes that menu, the entry may disappear while the key keeps working.
 
