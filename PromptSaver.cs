@@ -8,15 +8,15 @@ using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace SwarmPromptSaverExtension;
+namespace PromptSaverExtension;
 
 /// <summary>Saves the prompt and negative prompt of the image shown (or of the prompt boxes) to the end of a text file:
 /// a solid line, the date, the prompt, an empty line, the negative prompt. A prompt + negative already in the file is skipped.
 /// Started from the prompt box's '+' menu ('Save prompt') or a key of your choice; set up in the Tools tab.</summary>
-public class SwarmPromptSaver : Extension
+public class PromptSaver : Extension
 {
     /// <summary>Permission group.</summary>
-    public static PermInfoGroup PermGroup = new("Swarm Prompt Saver", "Permissions of the Swarm Prompt Saver extension.");
+    public static PermInfoGroup PermGroup = new("Prompt Saver", "Permissions of the Prompt Saver extension.");
 
     /// <summary>Save prompts to the file.</summary>
     public static PermInfo PermSave;
@@ -37,37 +37,37 @@ public class SwarmPromptSaver : Extension
     public static readonly object FileLock = new();
 
     /// <summary>Fills the extension's info.</summary>
-    public SwarmPromptSaver()
+    public PromptSaver()
     {
         ExtensionAuthor = "Snotty";
         Description = "Saves the prompt + negative of the shown image (or of the prompt boxes) to the end of a text file, with date and separator line; already saved ones are skipped. '+' menu entry 'Save prompt' or a key of your choice, setup in the Tools tab.";
         License = "MIT";
-        ReadmeURL = "https://github.com/snottyone/SwarmPromptSaver";
+        ReadmeURL = "https://github.com/snottyone/SwarmUI-PromptSaver";
         Tags = ["tools", "ui"];
     }
 
     /// <inheritdoc/>
     public override void OnInit()
     {
-        ScriptFiles.Add("Assets/swarm_prompt_saver.js");
-        StyleSheetFiles.Add("Assets/swarm_prompt_saver.css");
-        PermSave = Permissions.Register(new("swarm_prompt_saver_save", "Save Prompts To File", "Allows saving prompts to the end of the Swarm Prompt Saver's file.", PermissionDefault.USER, PermGroup));
-        PermSettings = Permissions.Register(new("swarm_prompt_saver_settings", "Edit Swarm Prompt Saver Settings", "Allows changing the file the server writes prompts to. The server will write to whatever file is entered.", PermissionDefault.ADMINS, PermGroup, PermSafetyLevel.RISKY));
-        API.RegisterAPICall(SwarmPromptSaverGetSettings, false, PermSave);
-        API.RegisterAPICall(SwarmPromptSaverSaveSettings, true, PermSettings);
-        API.RegisterAPICall(SwarmPromptSaverSave, true, PermSave);
+        ScriptFiles.Add("Assets/prompt_saver.js");
+        StyleSheetFiles.Add("Assets/prompt_saver.css");
+        PermSave = Permissions.Register(new("prompt_saver_save", "Save Prompts To File", "Allows saving prompts to the end of the Prompt Saver's file.", PermissionDefault.USER, PermGroup));
+        PermSettings = Permissions.Register(new("prompt_saver_settings", "Edit Prompt Saver Settings", "Allows changing the file the server writes prompts to. The server will write to whatever file is entered.", PermissionDefault.ADMINS, PermGroup, PermSafetyLevel.RISKY));
+        API.RegisterAPICall(PromptSaverGetSettings, false, PermSave);
+        API.RegisterAPICall(PromptSaverSaveSettings, true, PermSettings);
+        API.RegisterAPICall(PromptSaverSave, true, PermSave);
     }
 
     /// <summary>API route: read the settings.</summary>
-    [API.APIDescription("Returns the Swarm Prompt Saver settings.", "\"settings\": {\"file\": \"...\", \"source\": \"image\", \"key\": \"F2\"}")]
-    public static async Task<JObject> SwarmPromptSaverGetSettings(Session session)
+    [API.APIDescription("Returns the Prompt Saver settings.", "\"settings\": {\"file\": \"...\", \"source\": \"image\", \"key\": \"F2\"}")]
+    public static async Task<JObject> PromptSaverGetSettings(Session session)
     {
         return new JObject() { ["settings"] = SaverSettings.Get().ToJson() };
     }
 
     /// <summary>API route: save the settings.</summary>
-    [API.APIDescription("Saves the Swarm Prompt Saver settings. Send any of: file, source ('image' or 'boxes'), key.", "\"success\": true, \"settings\": {...}")]
-    public static async Task<JObject> SwarmPromptSaverSaveSettings(Session session, JObject raw)
+    [API.APIDescription("Saves the Prompt Saver settings. Send any of: file, source ('image' or 'boxes'), key.", "\"success\": true, \"settings\": {...}")]
+    public static async Task<JObject> PromptSaverSaveSettings(Session session, JObject raw)
     {
         SaverSettings settings = SaverSettings.Get().Copy();
         if (raw.TryGetValue("file", out JToken file))
@@ -88,14 +88,14 @@ public class SwarmPromptSaver : Extension
         }
         catch (Exception ex)
         {
-            return new JObject() { ["error"] = $"Swarm Prompt Saver: could not save the settings to {SaverSettings.FilePath}: {ex.Message}" };
+            return new JObject() { ["error"] = $"Prompt Saver: could not save the settings to {SaverSettings.FilePath}: {ex.Message}" };
         }
         return new JObject() { ["success"] = true, ["settings"] = settings.ToJson() };
     }
 
     /// <summary>API route: add one entry to the end of the file.</summary>
     [API.APIDescription("Adds the prompt and negative prompt to the end of the file, unless the same pair is already in it.", "\"success\": true, \"skipped\": false, \"file\": \"...\"")]
-    public static async Task<JObject> SwarmPromptSaverSave(Session session,
+    public static async Task<JObject> PromptSaverSave(Session session,
         [API.APIParameter("The prompt.")] string prompt,
         [API.APIParameter("The negative prompt.")] string negative,
         [API.APIParameter("The date line, yyyy-MM-dd HH:mm:ss (the browser's time). Anything else: the server's time.")] string date)
@@ -103,11 +103,11 @@ public class SwarmPromptSaver : Extension
         string path = SaverSettings.Get().File;
         if (string.IsNullOrWhiteSpace(path))
         {
-            return new JObject() { ["error"] = "Swarm Prompt Saver: no file set (Tools tab > Swarm Prompt Saver)." };
+            return new JObject() { ["error"] = "Prompt Saver: no file set (Tools tab > Prompt Saver)." };
         }
         if (string.IsNullOrWhiteSpace(prompt) && string.IsNullOrWhiteSpace(negative))
         {
-            return new JObject() { ["error"] = "Swarm Prompt Saver: the prompt is empty - nothing saved." };
+            return new JObject() { ["error"] = "Prompt Saver: the prompt is empty - nothing saved." };
         }
         try
         {
@@ -116,7 +116,7 @@ public class SwarmPromptSaver : Extension
         }
         catch (Exception ex)
         {
-            return new JObject() { ["error"] = $"Swarm Prompt Saver: could not write {path}: {ex.Message}" };
+            return new JObject() { ["error"] = $"Prompt Saver: could not write {path}: {ex.Message}" };
         }
     }
 
@@ -218,7 +218,7 @@ public class SwarmPromptSaver : Extension
     }
 }
 
-/// <summary>Settings of the Swarm Prompt Saver, in Data/SwarmPromptSaver.json.</summary>
+/// <summary>Settings of the Prompt Saver, in Data/PromptSaver.json.</summary>
 public class SaverSettings
 {
     /// <summary>The file prompts are saved to.</summary>
@@ -231,7 +231,7 @@ public class SaverSettings
     public string Key = "F2";
 
     /// <summary>Path of the settings file.</summary>
-    public static string FilePath => Utilities.CombinePathWithAbsolute(Program.DataDir, "SwarmPromptSaver.json");
+    public static string FilePath => Utilities.CombinePathWithAbsolute(Program.DataDir, "PromptSaver.json");
 
     /// <summary>Lock for loading/saving.</summary>
     public static readonly object Lock = new();
@@ -263,7 +263,7 @@ public class SaverSettings
             }
             catch (Exception ex)
             {
-                Logs.Error($"Swarm Prompt Saver: could not read {FilePath}, using defaults: {ex.Message}");
+                Logs.Error($"Prompt Saver: could not read {FilePath}, using defaults: {ex.Message}");
                 loaded = new();
             }
             loaded.Normalize();

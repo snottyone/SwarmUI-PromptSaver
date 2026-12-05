@@ -1,6 +1,6 @@
-/** Swarm Prompt Saver: saves the prompt + negative prompt of the image shown (or of the prompt boxes) to the end of a text file.
- * Started from the prompt box's '+' menu ('Save prompt') or a key of your choice. Setup: Tools tab > Swarm Prompt Saver. */
-class SwarmPromptSaverUI {
+/** Prompt Saver: saves the prompt + negative prompt of the image shown (or of the prompt boxes) to the end of a text file.
+ * Started from the prompt box's '+' menu ('Save prompt') or a key of your choice. Setup: Tools tab > Prompt Saver. */
+class PromptSaverUI {
     constructor() {
         /** Settings from the server. No key until they are loaded. */
         this.settings = { file: '', source: 'image', key: '' };
@@ -45,21 +45,21 @@ class SwarmPromptSaverUI {
             return { prompt: prompt ? prompt.value : '', negative: negative ? negative.value : '' };
         }
         if (typeof currentMetadataVal == 'undefined' || !currentMetadataVal) {
-            return { error: 'Swarm Prompt Saver: no image shown - nothing saved.' };
+            return { error: 'Prompt Saver: no image shown - nothing saved.' };
         }
         let data;
         try {
             data = JSON.parse(interpretMetadata(currentMetadataVal));
         }
         catch (e) {
-            return { error: 'Swarm Prompt Saver: the shown image has no readable prompt info - nothing saved.' };
+            return { error: 'Prompt Saver: the shown image has no readable prompt info - nothing saved.' };
         }
         let params = data.sui_image_params || {};
         let extra = data.sui_extra_data || params;
         let prompt = 'original_prompt' in extra ? extra.original_prompt : params.prompt;
         let negative = 'original_negativeprompt' in extra ? extra.original_negativeprompt : params.negativeprompt;
         if (!prompt && !negative) {
-            return { error: 'Swarm Prompt Saver: the shown image has no prompt - nothing saved.' };
+            return { error: 'Prompt Saver: the shown image has no prompt - nothing saved.' };
         }
         return { prompt: `${prompt || ''}`, negative: `${negative || ''}` };
     }
@@ -71,12 +71,12 @@ class SwarmPromptSaverUI {
             showError(got.error);
             return;
         }
-        genericRequest('SwarmPromptSaverSave', { prompt: got.prompt, negative: got.negative, date: SwarmPromptSaverUI.now() }, data => { });
+        genericRequest('PromptSaverSave', { prompt: got.prompt, negative: got.negative, date: PromptSaverUI.now() }, data => { });
     }
 
     /** Adds the Tools tab entry with the setup. */
     buildTool() {
-        let tool = registerNewTool('swarm_prompt_saver', 'Swarm Prompt Saver');
+        let tool = registerNewTool('prompt_saver', 'Prompt Saver');
         tool.innerHTML = `
 <div class="sps-tool">
     <div class="sps-row"><span class="sps-label">Save from</span>
@@ -115,7 +115,7 @@ class SwarmPromptSaverUI {
                 key.blur();
                 return;
             }
-            let combo = SwarmPromptSaverUI.comboOf(e);
+            let combo = PromptSaverUI.comboOf(e);
             if (!combo) {
                 return;
             }
@@ -140,12 +140,12 @@ class SwarmPromptSaverUI {
 
     /** Loads the settings. */
     loadSettings() {
-        genericRequest('SwarmPromptSaverGetSettings', {}, data => this.apply(data.settings));
+        genericRequest('PromptSaverGetSettings', {}, data => this.apply(data.settings));
     }
 
     /** Saves changed settings. */
     saveSettings(changes) {
-        genericRequest('SwarmPromptSaverSaveSettings', changes, data => this.apply(data.settings), 0, e => {
+        genericRequest('PromptSaverSaveSettings', changes, data => this.apply(data.settings), 0, e => {
             showError(e);
             this.loadSettings();
         });
@@ -157,7 +157,7 @@ class SwarmPromptSaverUI {
             if (this.recording || !this.settings.key) {
                 return;
             }
-            if (SwarmPromptSaverUI.comboOf(e) != this.settings.key) {
+            if (PromptSaverUI.comboOf(e) != this.settings.key) {
                 return;
             }
             e.preventDefault();
@@ -171,10 +171,10 @@ class SwarmPromptSaverUI {
     /** Adds 'Save prompt' at the end of the '+' menu in the prompt box. Swarm has no extension hook there, so its menu function is wrapped. */
     hookPlusMenu() {
         if (typeof promptPlusButton == 'undefined' || !promptPlusButton || typeof promptPlusButton.showMenu != 'function') {
-            console.log('Swarm Prompt Saver: no prompt "+" menu found - only the key works.');
+            console.log('Prompt Saver: no prompt "+" menu found - only the key works.');
             return;
         }
-        if (promptPlusButton.swarmPromptSaverHooked) {
+        if (promptPlusButton.promptSaverHooked) {
             return;
         }
         let original = promptPlusButton.showMenu.bind(promptPlusButton);
@@ -184,19 +184,19 @@ class SwarmPromptSaverUI {
             if (!popover || !Array.isArray(popover.buttons)) {
                 return;
             }
-            popover.buttons.push({ key: 'Save prompt', title: 'Save the prompt and negative prompt to the end of the file (Tools tab > Swarm Prompt Saver)', action: () => {
+            popover.buttons.push({ key: 'Save prompt', title: 'Save the prompt and negative prompt to the end of the file (Tools tab > Prompt Saver)', action: () => {
                 promptPlusButton.autoHideMenu();
                 this.save();
             }});
             popover.buildList();
             popover.fitOptionAreaWidth();
         };
-        promptPlusButton.swarmPromptSaverHooked = true;
+        promptPlusButton.promptSaverHooked = true;
     }
 }
 
-let swarmPromptSaver = new SwarmPromptSaverUI();
-swarmPromptSaver.buildTool();
-swarmPromptSaver.listenForKey();
-swarmPromptSaver.hookPlusMenu();
-sessionReadyCallbacks.push(() => swarmPromptSaver.loadSettings());
+let promptSaverUI = new PromptSaverUI();
+promptSaverUI.buildTool();
+promptSaverUI.listenForKey();
+promptSaverUI.hookPlusMenu();
+sessionReadyCallbacks.push(() => promptSaverUI.loadSettings());

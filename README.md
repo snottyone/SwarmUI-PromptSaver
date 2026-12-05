@@ -1,4 +1,4 @@
-# Swarm Prompt Saver
+# Prompt Saver
 
 SwarmUI extension: saves the prompt and negative prompt of the image you're looking at - or of the prompt boxes - to the end of a text file, with the date and a separator line. A prompt + negative that is already in the file is skipped.
 
@@ -9,13 +9,13 @@ SwarmUI extension: saves the prompt and negative prompt of the image you're look
 
 Nothing shows when it worked (or when the prompt was already in the file). When it can't save - no image shown, empty prompt, file or folder not reachable - Swarm's error box says why.
 
-## Setup: Tools tab > Swarm Prompt Saver
+## Setup: Tools tab > Prompt Saver
 
 - **Save from**: *the shown image's info* (default) - the prompt as you typed it, with its wildcards, random tags etc. (what Swarm's 'Reuse Parameters' puts back), not the interpreted or LLM-enhanced one. Or *the prompt boxes*.
 - **Key**: click the field, press the key or combination (eg `F2`, `Ctrl+Shift+S`). Esc keeps the old one.
 - **File**: the file the prompts go to, as Swarm's server sees it (a network path works if the server can reach it). It is created if missing; its folder must exist.
 
-Settings are kept in `Data/SwarmPromptSaver.json`.
+Settings are kept in `Data/PromptSaver.json`.
 
 ## The file
 
@@ -46,7 +46,7 @@ Clone it into SwarmUI's extension folder:
 
 ```
 cd SwarmUI/src/Extensions
-git clone https://github.com/snottyone/SwarmPromptSaver
+git clone https://github.com/snottyone/SwarmUI-PromptSaver
 ```
 
 Then restart SwarmUI (it builds the extension on start). Updates come through Server → Extensions → Update like any other extension.
