@@ -11,7 +11,7 @@ using System.Text.RegularExpressions;
 namespace PromptSaverExtension;
 
 /// <summary>Saves the prompt and negative prompt of the image shown (or of the prompt boxes) to the end of a text file:
-/// a solid line, the date, the prompt, the LoRAs in one line (without SNOFS), an empty line, the negative prompt. A prompt + negative already in the file is skipped.
+/// a solid line, the date, the prompt, the model and the LoRAs in one line (each if switched on, minus the excluded LoRAs), an empty line, the negative prompt. A prompt + negative already in the file is skipped.
 /// Started from the prompt box's '+' menu ('Save prompt') or a key of your choice; set up in the Tools tab.</summary>
 public class PromptSaver : Extension
 {
@@ -82,6 +82,34 @@ public class PromptSaver : Extension
         {
             settings.Key = $"{key}".Trim();
         }
+        if (raw.TryGetValue("saveModel", out JToken saveModel))
+        {
+            settings.SaveModel = $"{saveModel}".ToLowerInvariant() == "true";
+        }
+        if (raw.TryGetValue("saveLoras", out JToken saveLoras))
+        {
+            settings.SaveLoras = $"{saveLoras}".ToLowerInvariant() == "true";
+        }
+        if (raw.TryGetValue("exclusions", out JToken exclusions))
+        {
+            JToken list = exclusions;
+            if (list.Type == JTokenType.String)
+            {
+                try
+                {
+                    list = JToken.Parse($"{list}");
+                }
+                catch (Exception)
+                {
+                    return new JObject() { ["error"] = "Prompt Saver: the exclusion list could not be read - not saved." };
+                }
+            }
+            if (list is not JArray array)
+            {
+                return new JObject() { ["error"] = "Prompt Saver: the exclusion list could not be read - not saved." };
+            }
+            settings.Exclusions = [.. array.Select(t => $"{t}")];
+        }
         try
         {
             settings.Save();
@@ -99,7 +127,8 @@ public class PromptSaver : Extension
         [API.APIParameter("The prompt.")] string prompt,
         [API.APIParameter("The negative prompt.")] string negative,
         [API.APIParameter("The date line, yyyy-MM-dd HH:mm:ss (the browser's time). Anything else: the server's time.")] string date,
-        [API.APIParameter("The LoRAs as one line, eg '<lora:Folder/Name:1> <lora:...>'. Empty = no LoRA line.")] string loras = "")
+        [API.APIParameter("The LoRAs as one line, eg '<lora:Folder/Name:1> <lora:...>'. Empty = no LoRA line.")] string loras = "",
+        [API.APIParameter("The model with its relative path, eg 'Flux2/flux-2-klein-9b'. Empty = no model line.")] string model = "")
     {
         string path = SaverSettings.Get().File;
         if (string.IsNullOrWhiteSpace(path))
@@ -112,7 +141,7 @@ public class PromptSaver : Extension
         }
         try
         {
-            bool added = AddEntry(path, prompt, negative, date, loras);
+            bool added = AddEntry(path, prompt, negative, date, loras, model);
             return new JObject() { ["success"] = true, ["skipped"] = !added, ["file"] = path };
         }
         catch (Exception ex)
@@ -127,13 +156,20 @@ public class PromptSaver : Extension
         return (text ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Trim().Replace("\n", "\r\n");
     }
 
-    /// <summary>The prompt part of an entry: the prompt, the LoRA line right under it (when there are LoRAs), and when there is a negative prompt, an empty line and the negative prompt.
-    /// The LoRAs count when comparing: the same prompt with other LoRAs is a new entry.</summary>
-    public static string Body(string prompt, string negative, string loras = "")
+    /// <summary>The prompt part of an entry: the prompt, under it the model line and the LoRA line (each only when given), and when there is a negative prompt, an empty line and the negative prompt.
+    /// Model and LoRAs count when comparing: the same prompt with another model or other LoRAs is a new entry.</summary>
+    public static string Body(string prompt, string negative, string loras = "", string model = "")
     {
         string neg = Clean(negative);
-        string lora = Clean((loras ?? "").Replace("\r", " ").Replace("\n", " "));
-        string top = lora.Length == 0 ? Clean(prompt) : $"{Clean(prompt)}\r\n{lora}";
+        string top = Clean(prompt);
+        foreach (string line in new[] { model, loras })
+        {
+            string one = Clean((line ?? "").Replace("\r", " ").Replace("\n", " "));
+            if (one.Length > 0)
+            {
+                top = $"{top}\r\n{one}";
+            }
+        }
         return neg.Length == 0 ? top : $"{top}\r\n\r\n{neg}";
     }
 
@@ -183,9 +219,9 @@ public class PromptSaver : Extension
     }
 
     /// <summary>Adds an entry to the end of the file (created if missing, its folder must exist). Returns false when the same prompt + negative is already in the file.</summary>
-    public static bool AddEntry(string path, string prompt, string negative, string date, string loras = "")
+    public static bool AddEntry(string path, string prompt, string negative, string date, string loras = "", string model = "")
     {
-        string body = Body(prompt, negative, loras);
+        string body = Body(prompt, negative, loras, model);
         if (date is null || !DateLine.IsMatch(date))
         {
             date = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
@@ -234,6 +270,15 @@ public class SaverSettings
     /// <summary>The key (or combination) that saves, eg 'F2' or 'Ctrl+Shift+S'. Empty = no key.</summary>
     public string Key = "F2";
 
+    /// <summary>Save the model (with its relative path) under the prompt.</summary>
+    public bool SaveModel = false;
+
+    /// <summary>Save the LoRAs (Swarm syntax, with relative paths) under the prompt.</summary>
+    public bool SaveLoras = true;
+
+    /// <summary>LoRAs that are never saved, with their relative paths, eg 'Flux2/Character/SNOFS'.</summary>
+    public List<string> Exclusions = [];
+
     /// <summary>Path of the settings file.</summary>
     public static string FilePath => Utilities.CombinePathWithAbsolute(Program.DataDir, "PromptSaver.json");
 
@@ -279,7 +324,7 @@ public class SaverSettings
     /// <summary>A copy to change before saving.</summary>
     public SaverSettings Copy()
     {
-        return new SaverSettings() { File = File, Source = Source, Key = Key };
+        return new SaverSettings() { File = File, Source = Source, Key = Key, SaveModel = SaveModel, SaveLoras = SaveLoras, Exclusions = [.. Exclusions] };
     }
 
     /// <summary>Keeps values valid.</summary>
@@ -288,6 +333,20 @@ public class SaverSettings
         File = (File ?? "").Trim();
         Source = Source == "boxes" ? "boxes" : "image";
         Key = (Key ?? "").Trim();
+        List<string> clean = [];
+        foreach (string name in Exclusions ?? [])
+        {
+            string one = (name ?? "").Trim().Replace('\\', '/');
+            if (one.EndsWith(".safetensors", StringComparison.OrdinalIgnoreCase))
+            {
+                one = one[..^".safetensors".Length];
+            }
+            if (one.Length > 0 && !clean.Any(c => c.Equals(one, StringComparison.OrdinalIgnoreCase)))
+            {
+                clean.Add(one);
+            }
+        }
+        Exclusions = clean;
     }
 
     /// <summary>Saves the settings and makes them the current ones.</summary>
@@ -307,6 +366,6 @@ public class SaverSettings
     /// <summary>The settings for the browser.</summary>
     public JObject ToJson()
     {
-        return new JObject() { ["file"] = File, ["source"] = Source, ["key"] = Key };
+        return new JObject() { ["file"] = File, ["source"] = Source, ["key"] = Key, ["saveModel"] = SaveModel, ["saveLoras"] = SaveLoras, ["exclusions"] = new JArray(Exclusions) };
     }
 }

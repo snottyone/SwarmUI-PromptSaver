@@ -8,6 +8,9 @@
     gap: 0.5rem;
     margin-bottom: 0.5rem;
 }
+.sps-row-top {
+    align-items: flex-start;
+}
 .sps-label {
     min-width: 6rem;
 }
@@ -17,4 +20,94 @@
 .sps-row > input.sps-key {
     flex: 0 0 14rem;
     cursor: pointer;
+}
+.sps-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-right: 1rem;
+}
+.sps-excl-wrap {
+    flex: 1 1 auto;
+}
+.sps-excl-list {
+    margin-bottom: 0.5rem;
+}
+.sps-excl-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.sps-excl-x {
+    cursor: pointer;
+    font-weight: bold;
+    padding: 0 0.3rem;
+    color: var(--text-soft, inherit);
+}
+.sps-excl-x:hover {
+    color: var(--red, #e05050);
+}
+.sps-excl-none {
+    opacity: 0.6;
+}
+.sps-picker {
+    position: fixed;
+    left: calc(100vw - 30rem);
+    top: 5rem;
+    width: 26rem;
+    height: 22rem;
+    min-width: 16rem;
+    min-height: 10rem;
+    z-index: 1050;
+    display: flex;
+    flex-direction: column;
+    resize: both;
+    overflow: hidden;
+    background: var(--background-panel, var(--background, #202020));
+    border: 1px solid var(--light-border, #3f3f46);
+    border-radius: 0.4rem;
+    box-shadow: 0 0.3rem 1rem rgba(0, 0, 0, 0.5);
+}
+.sps-picker-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.3rem 0.6rem;
+    cursor: move;
+    user-select: none;
+    font-weight: bold;
+    background: var(--background-soft, #27272a);
+}
+.sps-picker-close {
+    cursor: pointer;
+    font-size: 1.2rem;
+    padding: 0 0.3rem;
+}
+.sps-picker-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.5rem;
+    overflow: hidden;
+}
+.sps-picker-input {
+    flex: 0 0 auto;
+    width: 100%;
+    height: 2.4rem;
+    min-height: 2.4rem;
+    resize: none;
+}
+.sps-picker-error {
+    color: var(--red, #e05050);
+}
+.sps-picker-error:empty {
+    display: none;
+}
+.sps-picker-list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+}
+.sps-picker-done {
+    align-self: flex-end;
 }
