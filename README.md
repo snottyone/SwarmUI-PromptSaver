@@ -39,7 +39,7 @@ The date is the browser's time when you saved. Without a negative prompt, the en
 
 ## Notepad++ language
 
-`Notepad++/Swarm Prompt.xml` colours the SwarmUI prompt syntax in `.prm` files: wildcards, random/fromto and `[ ]`, weights `( )` and `<weight>`, setvar/var/setmacro/macro, trigger/embed, break/segment, comments, and a line starting with `<lora` (the LoRA line, dark gold). An unclosed tag stays coloured to the end of its line.
+`Notepad++/Swarm Prompt.xml` colours the SwarmUI prompt syntax in `.prm` files: wildcards, random/fromto and `[ ]`, weights `( )` and `<weight>`, setvar/var/setmacro/macro, trigger/embed, break/segment, comments, and every `<lora:…>` up to its `>` (dark gold). An unclosed tag stays coloured to the end of its line.
 
 Install: Notepad++ > Language > User Defined Language > Define your language... > Import..., or copy the file into `%APPDATA%\Notepad++\userDefineLangs\` while Notepad++ is closed.
 
