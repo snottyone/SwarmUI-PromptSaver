@@ -1,6 +1,6 @@
 # Prompt Saver
 
-SwarmUI extension: saves the prompt and negative prompt of the image you're looking at - or of the prompt boxes - to the end of a text file, with the date and a separator line. A prompt + negative that is already in the file is skipped.
+SwarmUI extension: saves the prompt, LoRAs and negative prompt of the image you're looking at - or of the prompt boxes - to the end of a text file, with the date and a separator line. A prompt + negative that is already in the file is skipped.
 
 ## Use
 
@@ -27,16 +27,19 @@ Each entry is added at the end:
 2026-12-05 14:03:11
 
 the prompt
+<lora:Folder/Name:1> <lora:Folder/Other:0.8>
 
 the negative prompt
 
 ```
 
+The LoRA line holds the LoRAs selected in Swarm's LoRA list (from the image's info, or the ones selected on the page for *the prompt boxes*), with folder and weight, so it can be pasted back into a prompt. LoRAs written in the prompt are already in the prompt and are not repeated; any LoRA whose name contains `SNOFS` is left out. No LoRAs: no LoRA line. The LoRAs count when looking for duplicates: the same prompt with other LoRAs is a new entry.
+
 The date is the browser's time when you saved. Without a negative prompt, the entry ends after the prompt. Line endings are CRLF; a new file is written as UTF-8 with BOM, so editors show the solid line. Lines of dashes (20 or more) also count as entry separators when looking for prompts already in the file.
 
 ## Notepad++ language
 
-`Notepad++/Swarm Prompt.xml` colours the SwarmUI prompt syntax in `.prm` files: wildcards, random/fromto and `[ ]`, weights `( )` and `<weight>`, setvar/var/setmacro/macro, trigger/embed, break/segment, comments. An unclosed tag stays coloured to the end of its line.
+`Notepad++/Swarm Prompt.xml` colours the SwarmUI prompt syntax in `.prm` files: wildcards, random/fromto and `[ ]`, weights `( )` and `<weight>`, setvar/var/setmacro/macro, trigger/embed, break/segment, comments, and a line starting with `<lora` (the LoRA line, dark gold). An unclosed tag stays coloured to the end of its line.
 
 Install: Notepad++ > Language > User Defined Language > Define your language... > Import..., or copy the file into `%APPDATA%\Notepad++\userDefineLangs\` while Notepad++ is closed.
 

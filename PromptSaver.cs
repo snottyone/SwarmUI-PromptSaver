@@ -11,7 +11,7 @@ using System.Text.RegularExpressions;
 namespace PromptSaverExtension;
 
 /// <summary>Saves the prompt and negative prompt of the image shown (or of the prompt boxes) to the end of a text file:
-/// a solid line, the date, the prompt, an empty line, the negative prompt. A prompt + negative already in the file is skipped.
+/// a solid line, the date, the prompt, the LoRAs in one line (without SNOFS), an empty line, the negative prompt. A prompt + negative already in the file is skipped.
 /// Started from the prompt box's '+' menu ('Save prompt') or a key of your choice; set up in the Tools tab.</summary>
 public class PromptSaver : Extension
 {
@@ -98,7 +98,8 @@ public class PromptSaver : Extension
     public static async Task<JObject> PromptSaverSave(Session session,
         [API.APIParameter("The prompt.")] string prompt,
         [API.APIParameter("The negative prompt.")] string negative,
-        [API.APIParameter("The date line, yyyy-MM-dd HH:mm:ss (the browser's time). Anything else: the server's time.")] string date)
+        [API.APIParameter("The date line, yyyy-MM-dd HH:mm:ss (the browser's time). Anything else: the server's time.")] string date,
+        [API.APIParameter("The LoRAs as one line, eg '<lora:Folder/Name:1> <lora:...>'. Empty = no LoRA line.")] string loras = "")
     {
         string path = SaverSettings.Get().File;
         if (string.IsNullOrWhiteSpace(path))
@@ -111,7 +112,7 @@ public class PromptSaver : Extension
         }
         try
         {
-            bool added = AddEntry(path, prompt, negative, date);
+            bool added = AddEntry(path, prompt, negative, date, loras);
             return new JObject() { ["success"] = true, ["skipped"] = !added, ["file"] = path };
         }
         catch (Exception ex)
@@ -126,11 +127,14 @@ public class PromptSaver : Extension
         return (text ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Trim().Replace("\n", "\r\n");
     }
 
-    /// <summary>The prompt part of an entry: the prompt, and when there is a negative prompt, an empty line and the negative prompt.</summary>
-    public static string Body(string prompt, string negative)
+    /// <summary>The prompt part of an entry: the prompt, the LoRA line right under it (when there are LoRAs), and when there is a negative prompt, an empty line and the negative prompt.
+    /// The LoRAs count when comparing: the same prompt with other LoRAs is a new entry.</summary>
+    public static string Body(string prompt, string negative, string loras = "")
     {
         string neg = Clean(negative);
-        return neg.Length == 0 ? Clean(prompt) : $"{Clean(prompt)}\r\n\r\n{neg}";
+        string lora = Clean((loras ?? "").Replace("\r", " ").Replace("\n", " "));
+        string top = lora.Length == 0 ? Clean(prompt) : $"{Clean(prompt)}\r\n{lora}";
+        return neg.Length == 0 ? top : $"{top}\r\n\r\n{neg}";
     }
 
     /// <summary>Text for comparing entries: LF line breaks, no spaces at line ends, no empty lines at the start and end.</summary>
@@ -179,9 +183,9 @@ public class PromptSaver : Extension
     }
 
     /// <summary>Adds an entry to the end of the file (created if missing, its folder must exist). Returns false when the same prompt + negative is already in the file.</summary>
-    public static bool AddEntry(string path, string prompt, string negative, string date)
+    public static bool AddEntry(string path, string prompt, string negative, string date, string loras = "")
     {
-        string body = Body(prompt, negative);
+        string body = Body(prompt, negative, loras);
         if (date is null || !DateLine.IsMatch(date))
         {
             date = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");

@@ -37,11 +37,30 @@ class PromptSaverUI {
         return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
     }
 
-    /** The prompt and negative prompt in the prompt boxes. */
+    /** LoRAs as one line in Swarm syntax, '<lora:Folder/Name:1> <lora:...>', without any whose name contains SNOFS. Empty when none are left. */
+    static loraLine(names, weights) {
+        let parts = [];
+        for (let i = 0; i < names.length; i++) {
+            let name = `${names[i] || ''}`.replaceAll('\\', '/');
+            if (name.endsWith('.safetensors')) {
+                name = name.substring(0, name.length - '.safetensors'.length);
+            }
+            if (!name || name.toLowerCase().includes('snofs')) {
+                continue;
+            }
+            let weight = weights.length > i && `${weights[i]}`.trim() != '' ? `${weights[i]}`.trim() : '1';
+            parts.push(`<lora:${name}:${weight}>`);
+        }
+        return parts.join(' ');
+    }
+
+    /** The prompt, negative prompt and LoRAs selected on the page (LoRAs in the prompt text are already in the prompt). */
     fromBoxes() {
         let prompt = document.getElementById('alt_prompt_textbox');
         let negative = document.getElementById('alt_negativeprompt_textbox');
-        return { prompt: prompt ? prompt.value : '', negative: negative ? negative.value : '' };
+        let selected = typeof loraHelper != 'undefined' && loraHelper && Array.isArray(loraHelper.selected) ? loraHelper.selected : [];
+        let loras = PromptSaverUI.loraLine(selected.map(l => l.name), selected.map(l => l.weight));
+        return { prompt: prompt ? prompt.value : '', negative: negative ? negative.value : '', loras: loras };
     }
 
     /** The prompt and negative prompt to save, or {error}. From the image: the prompts as typed (with their wildcards etc.), like Swarm's 'Reuse Parameters'.
@@ -67,7 +86,19 @@ class PromptSaverUI {
         if (!prompt && !negative) {
             return { error: 'Prompt Saver: the shown image has no prompt - nothing saved.' };
         }
-        return { prompt: `${prompt || ''}`, negative: `${negative || ''}` };
+        // the image's LoRA list also holds the ones written in the prompt (listed in prompted_loras) - those are in the prompt text already, as in Swarm's 'Reuse Parameters'
+        let names = Array.isArray(params.loras) ? params.loras : [];
+        let weights = Array.isArray(params.loraweights) ? params.loraweights : [];
+        let prompted = (Array.isArray(extra.prompted_loras) ? extra.prompted_loras : []).map(n => `${n}`.toLowerCase());
+        let keepNames = [], keepWeights = [];
+        for (let i = 0; i < names.length; i++) {
+            let clean = `${names[i]}`.replace(/\.safetensors$/, '').toLowerCase();
+            if (!prompted.includes(clean)) {
+                keepNames.push(names[i]);
+                keepWeights.push(weights.length > i ? weights[i] : '');
+            }
+        }
+        return { prompt: `${prompt || ''}`, negative: `${negative || ''}`, loras: PromptSaverUI.loraLine(keepNames, keepWeights) };
     }
 
     /** Saves to the file. Errors show on the page; success and skipped duplicates show nothing. */
@@ -77,7 +108,7 @@ class PromptSaverUI {
             showError(got.error);
             return;
         }
-        genericRequest('PromptSaverSave', { prompt: got.prompt, negative: got.negative, date: PromptSaverUI.now() }, data => { });
+        genericRequest('PromptSaverSave', { prompt: got.prompt, negative: got.negative, loras: got.loras || '', date: PromptSaverUI.now() }, data => { });
     }
 
     /** Adds the Tools tab entry with the setup. */
@@ -94,7 +125,7 @@ class PromptSaverUI {
         <input id="sps_key" class="auto-text sps-key" type="text" readonly spellcheck="false" placeholder="(none)" title="Click here, then press the key or combination. Esc keeps the old one."></div>
     <div class="sps-row"><span class="sps-label">File</span>
         <input id="sps_file" class="auto-text" type="text" spellcheck="false" title="The file the prompts go to, as Swarm's server sees it."></div>
-    <div class="hoverable-minor-hint-text">Prompt and negative prompt go to the end of the file: '+' in the prompt box > Save prompt, or the key. A prompt already in the file is skipped.</div>
+    <div class="hoverable-minor-hint-text">Prompt, LoRAs (without SNOFS) and negative prompt go to the end of the file: '+' in the prompt box > Save prompt, or the key. A prompt already in the file is skipped.</div>
 </div>`;
         let source = getRequiredElementById('sps_source');
         source.addEventListener('change', () => this.saveSettings({ source: source.value }));
